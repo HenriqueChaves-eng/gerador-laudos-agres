@@ -1,4 +1,4 @@
-const CACHE_NAME = "agres-pages-offline-v60";
+const CACHE_NAME = "agres-pages-offline-v61";
 const ASSETS = [
   "./",
   "./index.html",

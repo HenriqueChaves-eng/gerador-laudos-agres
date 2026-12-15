@@ -1,5 +1,30 @@
 # Arquivos de Entrega
 
+## Coleta Offline em 15/12/2026
+
+O pacote atual inclui arrastar fotos no computador e Arnaldo Neto na lista de
+técnicos. Mantém o aplicativo anterior, sem intranet. Consulte
+`ATUALIZACAO_OFFLINE_2026.12.15.01.md`. O gerador online não foi alterado.
+
+## Atualizacao do Gerador Online em 20/10/2026
+
+`atualizacao_gerador_online_2026.10.20.01.zip`
+
+Extraia e substitua `app.py` e `requirements.txt` na raiz do GitHub para corrigir
+o processamento da IA e gerar relatorios em portugues do Brasil, espanhol e
+ingles, no idioma do atendimento. Confira `Gerador 2026.10.20.01` no rodape
+do Streamlit apos a publicacao. Esta atualizacao nao exige novo APK nem mudanca
+na coleta offline do iPhone/iPad.
+
+Esta revisao tambem separa a leitura das fotos da redacao e corrige nomes de
+arquivo com cidade/provincia da Argentina. Nao publique os pacotes de teste
+nem os dados de atendimento existentes em `teste_auditoria_final_codex`.
+
+A revisao atual identifica municipio/UF de coordenadas brasileiras com malhas
+do IBGE e confere identificadores da tela em leituras separadas. Inclui a
+dependencia Shapely, portanto publique tambem `requirements.txt`. Consulte
+`ATUALIZACAO_GERADOR_2026.10.20.01.md` para limites e testes.
+
 ## Projeto completo e gerador online
 
 Arquivo:
@@ -18,7 +43,7 @@ Use este pacote para gerar o APK pelo GitHub Actions. Extraia e envie as pastas 
 
 Versão esperada:
 
-`Agres Offline 1.0.18`
+`Agres Offline 1.0.19` (versionCode 20)
 
 ## iPhone e iPad
 

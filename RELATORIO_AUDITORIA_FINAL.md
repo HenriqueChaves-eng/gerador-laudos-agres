@@ -1,5 +1,76 @@
 # Auditoria Final de Campo - Agres
 
+## Revisao de Localizacao e Identificacao em 20/10/2026
+
+Gerador: `2026.10.20.01`. APK e PWA permanecem inalterados.
+
+- Identificacao municipal de coordenadas brasileiras por malhas oficiais do
+  IBGE e geometria Shapely. As coordenadas sao processadas localmente, com
+  cache das malhas, timeout e fallback sem bloquear a geracao.
+- Conferencia separada dos identificadores da tela antes da redacao, preservando
+  valores que coincidam em leituras diferentes. Correcao de O/zero limitada a
+  codigos de modelo conhecidos, sem reescrever numeros de serie ou versoes.
+- Pacote real importado com seis audios e 45 fotos; geracao externa concluida
+  com versao da tela confirmada e municipio/UF no relatorio e nome do arquivo.
+- Copia corrigida do documento enviado preserva relato e 45 fotos originais,
+  com somente dois paragrafos alterados. Documento conferido no Microsoft Word
+  e nas imagens das 27 paginas, sem alterar a diagramacao original.
+- 120 testes automatizados aprovados: 50 da auditoria, 47 do gerador
+  multilingue e 23 de localizacao e identificadores. Isso nao constitui garantia
+  de ausencia de bugs ou de exatidao integral da transcricao tecnica.
+- Detalhes e limitacoes em `ATUALIZACAO_GERADOR_2026.10.20.01.md`.
+
+## Validacao do Pacote Real em 05/10/2026
+
+Gerador atual: `2026.10.05.02`. Coleta offline e APK permanecem inalterados.
+
+- Pacote real importado sem erros: 16 fotos, uma assinatura, nenhum audio.
+  ZIP/JSON integro e hash do arquivo original preservado.
+- Reproduzida resposta inicial do Gemini interrompida por `MAX_TOKENS`.
+  A retentativa recuperou a geracao; nao foi identificada corrupcao da coleta.
+- Adicionada leitura individual das fotos com recortes temporarios para OCR,
+  evitando o compartilhamento de contexto entre etiquetas de componentes.
+- Leituras interrompidas/nao confirmadas de uma foto nao bloqueiam o relato.
+  Identificadores degenerados sao descartados e as fotos continuam no Word/ZIP.
+- Teste externo final com sete fotos prioritarias: nove chamadas, incluindo
+  duas tentativas interrompidas na etiqueta da ECU; geracao final concluida.
+- Conferidos identificadores principais da tela e ANP40 com as fotos. O numero
+  de serie da ECU nao foi confirmado e nao foi preenchido por aproximacao.
+- Word e ZIP estruturalmente integros, com todas as fotos e assinatura;
+  relato com 347 palavras, tecnico/datas corretos e pendencia da licenca mantida.
+- Corrigido o nome da localizacao internacional com cidade/provincia e tracos.
+- 47 testes especificos do gerador aprovados. Somados aos 50 da bateria
+  existente, a verificacao automatizada contempla 97 testes.
+- OCR continua sujeito a erros; estes testes nao garantem ausencia de bugs nem
+  dispensam conferencias de dados criticos. Paginação visual nao verificada,
+  pois o renderizador local nao encontra LibreOffice.
+- Instrucoes de publicacao em `ATUALIZACAO_GERADOR_2026.10.05.02.md`.
+
+## Revalidacao do Gerador Online em 05/10/2026
+
+Gerador: `2026.10.05.01`. Os dados abaixo registram a revisao anterior da coleta
+offline; as versoes da PWA e do APK continuam as mesmas.
+
+- Adicionado esquema JSON na solicitacao a IA e validacao dos campos recebidos.
+- Implementada deteccao de idioma do relato e geracao em portugues do Brasil,
+  espanhol ou ingles, incluindo titulos e legendas padrao do Word.
+- Adicionada recuperacao automatica com transcricao integral e releitura das
+  imagens, mantendo os materiais originais em todas as tentativas.
+- Removido o fallback que podia gerar um Word incompleto apenas com metadados.
+  Em falha definitiva, o pacote permanece importado para nova tentativa.
+- Corrigidos rotulos de modelos que podiam incorporar a inicial de `S/N` da
+  linha seguinte no nome do arquivo, e reconhecimento de `agroNave 12W`.
+- Resultado: 50 testes existentes e 39 testes adicionais aprovados.
+- Tres chamadas reais a IA, com texto ficticio em portugues, espanhol e ingles,
+  retornaram dados estruturados e idioma correto.
+- DOCX e ZIP nos tres idiomas passaram na verificacao estrutural. Renderizacao
+  visual indisponivel porque o runtime nao inclui LibreOffice.
+- O pacote do tecnico argentino nao foi fornecido; o caso exato com seus
+  audios/fotos ainda depende desse material para reproducao.
+- Detalhes e instrucoes em `ATUALIZACAO_GERADOR_2026.10.05.01.md`.
+
+## Historico da Auditoria de Campo
+
 Data: 22/07/2026
 
 Versao offline: 2026.07.22.01  
@@ -41,6 +112,7 @@ Versao APK Android: 1.0.18 (versionCode 19)
 - Padronizada a leitura de modelos Agres em texto extraído de imagem, incluindo `AGRONAVE7` para `agroNave 7`, `ISOBOXSPRAYER` para `isoBox Sprayer` e modelos `ISO31OFP`, `ISO33H`, etc. como códigos limpos.
 - Corrigida a exportacao offline para continuar gerando o pacote mesmo quando o salvamento local do IndexedDB falhar por armazenamento cheio ou indisponivel, usando os dados carregados na tela.
 - Ajustada a IA para nao duplicar listas de configuracoes, calibracoes e parametros no campo `Relato`; o relato passa a manter apenas a narrativa técnica e, quando necessário, identificação essencial de equipamento como modelo, numero de serie e versoes.
+- Corrigido o gerador online para tratar respostas vazias/sem JSON da IA: agora ele extrai texto alternativo da resposta, faz uma retentativa exigindo JSON valido e, se a IA ainda falhar, gera dados minimos a partir dos metadados/complemento da coleta para nao interromper a criacao do Word.
 - Guia do iPad atualizado para explicar que o pacote pode sair como ZIP.
 
 ## Testes Executados Nesta Revalidacao
@@ -51,6 +123,7 @@ Versao APK Android: 1.0.18 (versionCode 19)
 - Validada padronizacao de dados técnicos extraídos por OCR para tela, ECU e modelo isoView.
 - Validada protecao contra perda de dados na exportacao offline quando o salvamento local falha.
 - Validado que configuracoes/calibracoes estruturadas nao sejam copiadas para o complemento do relato, mantendo somente dados essenciais de rastreabilidade do equipamento.
+- Validada retentativa/fallback quando a IA nao retorna objeto JSON valido.
 - Escopo da bateria ampliada: sintaxe Python, sintaxe JavaScript, service workers, PWA iPhone/iPad, pacote APK Android, permissões nativas, persistência offline, mídia, áudio, localização, assinatura, modelo Word, importação JSON/ZIP, geração online, ZIP final, ausência de `secrets.toml`, versões e referências antigas.
 - PWA aberta por servidor local limpo em `http://127.0.0.1:8766/index.html`.
 - Validado carregamento sem erros de console da PWA atual.

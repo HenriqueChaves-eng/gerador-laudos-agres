@@ -1,4 +1,4 @@
-const CACHE_NAME = "agres-coleta-v57";
+const CACHE_NAME = "agres-coleta-v58";
 const ASSETS = [
   "./",
   "./index.html",
