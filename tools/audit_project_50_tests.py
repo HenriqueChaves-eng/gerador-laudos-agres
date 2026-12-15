@@ -165,15 +165,15 @@ def test_15_four_attendance_checkboxes():
 
 def test_16_app_version_current():
     for path in HTML_FILES:
-        assert_true('const APP_VERSION = "2026.12.15.01";' in read(path), f"APP_VERSION incorreta em {path}")
+        assert_true('const APP_VERSION = "2026.12.15.02";' in read(path), f"APP_VERSION incorreta em {path}")
 
 
 def test_17_cache_names_current():
     expected = {
-        "static/offline/sw.js": "agres-offline-v65",
-        "static/coleta/sw.js": "agres-coleta-v58",
-        "docs/sw.js": "agres-pages-offline-v61",
-        "android-apk/app/src/main/assets/offline/sw.js": "agres-pages-offline-v61",
+        "static/offline/sw.js": "agres-offline-v66",
+        "static/coleta/sw.js": "agres-coleta-v59",
+        "docs/sw.js": "agres-pages-offline-v62",
+        "android-apk/app/src/main/assets/offline/sw.js": "agres-pages-offline-v62",
     }
     for path, cache in expected.items():
         assert_true(cache in read(path), f"Cache {cache} ausente em {path}")
@@ -329,7 +329,7 @@ def test_38_android_manifest_security():
 
 def test_39_android_gradle_version():
     gradle = read("android-apk/app/build.gradle")
-    assert_true('versionName "1.0.19"' in gradle and "versionCode 20" in gradle, "Versão APK incorreta")
+    assert_true('versionName "1.0.20"' in gradle and "versionCode 21" in gradle, "Versão APK incorreta")
     assert_true("minSdk 26" in gradle and "targetSdk 35" in gradle, "SDK Android incorreto")
 
 

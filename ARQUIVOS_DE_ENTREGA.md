@@ -2,9 +2,10 @@
 
 ## Coleta Offline em 15/12/2026
 
-O pacote atual inclui arrastar fotos no computador e Arnaldo Neto na lista de
-técnicos. Mantém o aplicativo anterior, sem intranet. Consulte
-`ATUALIZACAO_OFFLINE_2026.12.15.01.md`. O gerador online não foi alterado.
+O pacote atual inclui arrastar fotos e áudios no computador, selecionar vários
+arquivos por vez e Arnaldo Neto na lista de técnicos. Mantém o aplicativo
+anterior, sem intranet. Consulte `ATUALIZACAO_OFFLINE_2026.12.15.02.md`.
+O gerador online não foi alterado.
 
 ## Atualizacao do Gerador Online em 20/10/2026
 
@@ -43,7 +44,7 @@ Use este pacote para gerar o APK pelo GitHub Actions. Extraia e envie as pastas 
 
 Versão esperada:
 
-`Agres Offline 1.0.19` (versionCode 20)
+`Agres Offline 1.0.20` (versionCode 21)
 
 ## iPhone e iPad
 

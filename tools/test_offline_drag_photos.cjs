@@ -19,7 +19,7 @@ const results = [], errors = [];
     catch (error) { results.push({ name, passed: false, error: error.stack }); await page.screenshot({ path: path.join(out, 'falha.png') }); throw error; }
   };
   const ready = () => page.waitForFunction(() => typeof db !== 'undefined' && document.querySelectorAll('[data-photo-drop]').length === 8 && typeof draft !== 'undefined');
-  const settled = () => page.waitForFunction(() => photoImportsPending === 0);
+  const settled = () => page.waitForFunction(() => mediaImportsPending === 0);
   const state = () => page.evaluate(() => structuredClone(draft));
   const count = async (key) => {
     const data = await state(); return key === 'fotos_atendimento' ? data.fotos_atendimento.length : data.evidencias[key].length;

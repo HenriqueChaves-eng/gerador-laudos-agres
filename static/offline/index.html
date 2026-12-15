@@ -194,16 +194,19 @@
       display: grid;
       gap: 6px;
     }
-    .photo-drop-target {
+    .photo-drop-target,
+    .audio-drop-target {
       outline: 2px solid transparent;
       outline-offset: 6px;
       transition: outline-color .15s, background-color .15s;
     }
-    .photo-drop-target.is-dragging {
+    .photo-drop-target.is-dragging,
+    .audio-drop-target.is-dragging {
       outline-color: var(--brand);
       background: #eef8f2;
     }
-    .photo-drop-hint {
+    .photo-drop-hint,
+    .audio-drop-hint {
       display: none;
       margin-top: 4px;
       padding: 12px;
@@ -214,7 +217,7 @@
       font-size: 14px;
     }
     @media (hover: hover) and (pointer: fine) and (min-width: 701px) {
-      .photo-drop-hint { display: block; }
+      .photo-drop-hint, .audio-drop-hint { display: block; }
     }
     .upload-actions {
       display: grid;
@@ -1023,8 +1026,9 @@
           </label>
           <input id="audioFiles" type="file" accept="audio/*" multiple>
         </div>
+        <p class="hint" id="audioFiles_status" role="status"></p>
+        <div class="list" id="audiosList"></div>
       </div>
-      <div class="list" id="audiosList"></div>
     </section>
 
     <section>
@@ -1307,12 +1311,12 @@
     const DB_NAME = "agres-offline";
     const STORE = "drafts";
     const DRAFT_KEY = "current";
-    const APP_VERSION = "2026.12.15.01";
+    const APP_VERSION = "2026.12.15.02";
     const APP_SHELL_CACHE = location.pathname.includes("/static/offline/")
-      ? "agres-offline-v65"
+      ? "agres-offline-v66"
       : location.pathname.includes("/static/coleta/")
-        ? "agres-coleta-v58"
-        : "agres-pages-offline-v61";
+        ? "agres-coleta-v59"
+        : "agres-pages-offline-v62";
     const HEADERS = ["info_equip", "maquina", "implemento"];
     const CATEGORIES = ["fotos_equipamento", "fotos_instalacao", "fotos_configuracao", "fotos_outros"];
     const ATTENDANCE_PHOTOS = "fotos_atendimento";
@@ -1376,8 +1380,8 @@
     let wakeLock;
     let saveTimer;
     let saveQueue = Promise.resolve();
-    let photoImportQueue = Promise.resolve();
-    let photoImportsPending = 0;
+    let mediaImportQueue = Promise.resolve();
+    let mediaImportsPending = 0;
     let locationWatchId = null;
     let locationAttemptId = 0;
     let lastLocationPermissionState = "unknown";
@@ -1749,6 +1753,13 @@
       );
     }
 
+    function isAudioFile(file) {
+      const type = String(file?.type || "").toLowerCase().split(";")[0];
+      if (type.startsWith("audio/")) return true;
+      const generic = ["", "application/octet-stream", "application/ogg", "video/mp4", "video/webm"].includes(type);
+      return generic && /\.(wav|mp3|m4a|mp4|aac|ogg|webm|opus)$/i.test(String(file?.name || ""));
+    }
+
     async function readFile(file) {
       const limit = isImageFile(file) ? MAX_IMAGE_FILE_BYTES : MAX_AUDIO_FILE_BYTES;
       if (Number(file?.size || 0) > limit) {
@@ -1760,7 +1771,7 @@
       return readRawFile(file);
     }
 
-    async function readSelectedFiles(fileList, statusId = "", imagesOnly = false) {
+    async function readSelectedFiles(fileList, statusId = "", mediaType = "") {
       const files = [...(fileList || [])];
       const items = [];
       const errors = [];
@@ -1770,8 +1781,14 @@
           status.textContent = `Processando ${index + 1}/${files.length}...`;
         }
         try {
-          if (imagesOnly && !isImageFile(files[index])) throw new Error("Selecione somente imagens.");
-          items.push(await readFile(files[index]));
+          if (mediaType === "image" && !isImageFile(files[index])) throw new Error("Selecione somente imagens.");
+          if (mediaType === "audio") {
+            if (!isAudioFile(files[index])) throw new Error("Selecione somente arquivos de áudio.");
+            if (files[index].size > MAX_AUDIO_FILE_BYTES) throw new Error(`Arquivo acima do limite de ${Math.round(MAX_AUDIO_FILE_BYTES / (1024 * 1024))} MB.`);
+            items.push(await readRawFile(files[index]));
+          } else {
+            items.push(await readFile(files[index]));
+          }
         } catch (error) {
           errors.push(`${files[index].name || `Arquivo ${index + 1}`}: ${error.message || error}`);
         }
@@ -1978,6 +1995,7 @@
 
     function renderAudios() {
       const list = document.getElementById("audiosList");
+      document.getElementById("audioFiles_status").textContent = draft.audios.length === 1 ? "1 áudio" : draft.audios.length ? `${draft.audios.length} áudios` : "";
       list.innerHTML = "";
       draft.audios.forEach((audio, index) => {
         const row = document.createElement("div");
@@ -2755,31 +2773,31 @@
       });
 
       const pendingByField = new Map();
-      function enqueuePhotoImport(key, operation) {
+      function enqueueMediaImport(key, operation) {
         const field = document.getElementById(key).closest(".field");
-        photoImportsPending += 1;
+        mediaImportsPending += 1;
         pendingByField.set(key, (pendingByField.get(key) || 0) + 1);
         field.setAttribute("aria-busy", "true");
-        const queued = photoImportQueue.then(operation).catch((error) => {
-          setSyncMessage(`Erro ao importar fotos: ${error.message || error}`);
+        const queued = mediaImportQueue.then(operation).catch((error) => {
+          setSyncMessage(`Erro ao importar arquivos: ${error.message || error}`);
         }).finally(() => {
-          photoImportsPending -= 1;
+          mediaImportsPending -= 1;
           pendingByField.set(key, pendingByField.get(key) - 1);
           field.setAttribute("aria-busy", String(pendingByField.get(key) > 0));
         });
-        photoImportQueue = queued;
+        mediaImportQueue = queued;
         return queued;
       }
 
       function importEvidenceInput(key, event, fromCamera = false) {
         const files = Array.from(event.target.files || []);
         event.target.value = "";
-        return enqueuePhotoImport(key, () => importEvidenceFiles(key, files, fromCamera));
+        return enqueueMediaImport(key, () => importEvidenceFiles(key, files, fromCamera));
       }
 
       async function importEvidenceFiles(key, files, fromCamera = false) {
         try {
-          const arquivos = await readSelectedFiles(files, `${key}_status`, true);
+          const arquivos = await readSelectedFiles(files, `${key}_status`, "image");
           if (arquivos.length) {
             draft.evidencias[key] = [...(draft.evidencias[key] || []), ...arquivos];
           }
@@ -2803,12 +2821,12 @@
       function importAttendanceInput(event, fromCamera = false) {
         const files = Array.from(event.target.files || []);
         event.target.value = "";
-        return enqueuePhotoImport(ATTENDANCE_PHOTOS, () => importAttendanceFiles(files, fromCamera));
+        return enqueueMediaImport(ATTENDANCE_PHOTOS, () => importAttendanceFiles(files, fromCamera));
       }
 
       async function importAttendanceFiles(files, fromCamera = false) {
         try {
-          const arquivos = await readSelectedFiles(files, `${ATTENDANCE_PHOTOS}_status`, true);
+          const arquivos = await readSelectedFiles(files, `${ATTENDANCE_PHOTOS}_status`, "image");
           if (arquivos.length) {
             draft.fotos_atendimento = [...(draft.fotos_atendimento || []), ...arquivos];
           }
@@ -2832,7 +2850,7 @@
       function importHeaderInput(key, event, fromCamera = false) {
         const files = Array.from(event.target.files || []);
         event.target.value = "";
-        return enqueuePhotoImport(key, () => importHeaderFiles(key, files, fromCamera));
+        return enqueueMediaImport(key, () => importHeaderFiles(key, files, fromCamera));
       }
 
       async function importHeaderFiles(key, files, fromCamera = false) {
@@ -2870,23 +2888,34 @@
         document.getElementById(`${key}_camera`).addEventListener("change", (event) => importHeaderInput(key, event, true));
       });
 
+      async function importAudioFiles(files) {
+        const arquivos = await readSelectedFiles(files, "audioFiles_status", "audio");
+        draft.audios.push(...arquivos);
+        renderAudios();
+        await saveDraftNow(arquivos.length ? `${arquivos.length} áudio(s) importado(s) e salvo(s).` : "Nenhum áudio foi importado.");
+        if (arquivos.errors?.length) {
+          setSyncMessage(`Alguns áudios não foram importados: ${arquivos.errors.slice(0, 2).join(" | ")}`);
+        }
+      }
+
       const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
-      const clearPhotoDrag = () => document.querySelectorAll(".photo-drop-target.is-dragging").forEach((field) => field.classList.remove("is-dragging"));
-      [...HEADERS, ...CATEGORIES, ATTENDANCE_PHOTOS].forEach((key) => {
+      const clearMediaDrag = () => document.querySelectorAll(".photo-drop-target.is-dragging, .audio-drop-target.is-dragging").forEach((field) => field.classList.remove("is-dragging"));
+      function wireMediaDrop(key, mediaType, label, importFiles) {
         const input = document.getElementById(key);
         const field = input.closest(".field");
-        field.classList.add("photo-drop-target");
-        field.dataset.photoDrop = key;
+        const prefix = mediaType === "audio" ? "audio" : "photo";
+        field.classList.add(`${prefix}-drop-target`);
+        field.dataset[`${prefix}Drop`] = key;
         field.setAttribute("role", "group");
-        field.setAttribute("aria-label", HEADER_LABELS[key] || CATEGORY_LABELS[key] || "Fotos do Atendimento");
+        field.setAttribute("aria-label", label);
         const hint = document.createElement("span");
-        hint.className = "photo-drop-hint";
-        hint.textContent = "Solte as fotos aqui";
+        hint.className = `${prefix}-drop-hint`;
+        hint.textContent = mediaType === "audio" ? "Solte os áudios aqui" : "Solte as fotos aqui";
         input.closest(".upload-control").appendChild(hint);
         field.addEventListener("dragover", (event) => {
           if (!isFileDrag(event)) return;
           event.preventDefault();
-          clearPhotoDrag();
+          clearMediaDrag();
           field.classList.add("is-dragging");
           event.dataTransfer.dropEffect = "copy";
         });
@@ -2897,42 +2926,37 @@
           if (!isFileDrag(event)) return;
           event.preventDefault();
           event.stopPropagation();
-          clearPhotoDrag();
+          clearMediaDrag();
           const files = Array.from(event.dataTransfer.files || []);
-          if (!files.length) { setSyncMessage("Arraste arquivos de imagem, não pastas ou links."); return; }
-          enqueuePhotoImport(key, () => HEADERS.includes(key) ? importHeaderFiles(key, files) : key === ATTENDANCE_PHOTOS ? importAttendanceFiles(files) : importEvidenceFiles(key, files));
+          if (!files.length) { setSyncMessage("Arraste arquivos, não pastas ou links."); return; }
+          enqueueMediaImport(key, () => importFiles(files));
         });
+      }
+      [...HEADERS, ...CATEGORIES, ATTENDANCE_PHOTOS].forEach((key) => {
+        wireMediaDrop(key, "image", HEADER_LABELS[key] || CATEGORY_LABELS[key] || "Fotos do Atendimento", (files) => HEADERS.includes(key) ? importHeaderFiles(key, files) : key === ATTENDANCE_PHOTOS ? importAttendanceFiles(files) : importEvidenceFiles(key, files));
       });
+      wireMediaDrop("audioFiles", "audio", "Áudios do Celular", importAudioFiles);
       document.addEventListener("dragover", (event) => {
         if (isFileDrag(event)) event.preventDefault();
       });
       document.addEventListener("drop", (event) => {
         if (!isFileDrag(event)) return;
         event.preventDefault();
-        clearPhotoDrag();
-        setSyncMessage("Solte as fotos em um dos campos de fotos do relatório.");
+        clearMediaDrag();
+        setSyncMessage("Solte os arquivos em um dos campos de fotos ou áudios do relatório.");
       });
-      document.addEventListener("dragend", clearPhotoDrag);
-      window.addEventListener("blur", clearPhotoDrag);
+      document.addEventListener("dragend", clearMediaDrag);
+      window.addEventListener("blur", clearMediaDrag);
       window.addEventListener("beforeunload", (event) => {
-        if (!photoImportsPending) return;
+        if (!mediaImportsPending) return;
         event.preventDefault();
         event.returnValue = "";
       });
 
-      document.getElementById("audioFiles").addEventListener("change", async (event) => {
-        const arquivos = await readSelectedFiles(event.target.files);
-        if (arquivos.length) {
-          draft.audios.push(...arquivos);
-        }
+      document.getElementById("audioFiles").addEventListener("change", (event) => {
+        const files = Array.from(event.target.files || []);
         event.target.value = "";
-        renderAudios();
-        await saveDraftNow(
-          arquivos.length ? `${arquivos.length} áudio(s) importado(s) e salvo(s).` : "Nenhum áudio foi importado."
-        );
-        if (arquivos.errors?.length) {
-          setSyncMessage(`Alguns áudios não foram importados: ${arquivos.errors.slice(0, 2).join(" | ")}`);
-        }
+        enqueueMediaImport("audioFiles", () => importAudioFiles(files));
       });
 
       document.getElementById("recordBtn").addEventListener("click", () => startRecording().catch((error) => {
@@ -3461,7 +3485,7 @@
     }
 
     async function exportDraft() {
-      if (photoImportsPending) { setSyncMessage("Aguarde a importação das fotos terminar antes de exportar."); return; }
+      if (mediaImportsPending) { setSyncMessage("Aguarde a importação de fotos e áudios terminar antes de exportar."); return; }
       try {
         normalizeSignatures();
         setDraftAttendanceTypes(draft.tipos_atendimento || draft.tipo_atendimento || []);
@@ -3561,7 +3585,7 @@
     }
 
     async function clearDraft() {
-      if (photoImportsPending) { setSyncMessage("Aguarde a importação das fotos terminar antes de limpar a coleta."); return; }
+      if (mediaImportsPending) { setSyncMessage("Aguarde a importação de fotos e áudios terminar antes de limpar a coleta."); return; }
       if (!confirm("Limpar toda a coleta deste aparelho? Esta ação apaga textos, áudios, fotos e assinaturas salvos no modo offline.")) return;
       draft = defaultDraft();
       await putDraft();
